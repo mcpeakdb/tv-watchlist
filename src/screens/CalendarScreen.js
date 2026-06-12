@@ -2,11 +2,12 @@ import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
-  FlatList,
+  ScrollView,
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { Calendar } from 'react-native-calendars';
 import { Ionicons } from '@expo/vector-icons';
 import useUpcomingEpisodes from '../hooks/useUpcomingEpisodes';
@@ -32,6 +33,8 @@ const calendarTheme = {
 export default function CalendarScreen({ navigation }) {
   const { episodes, loading } = useUpcomingEpisodes();
   const [selected, setSelected] = useState(todayKey());
+  // Pad the scroll content so the last row clears the bottom tab bar.
+  const tabBarHeight = useBottomTabBarHeight();
 
   // Group upcoming episodes by air date for both the dots and the day list.
   const byDate = useMemo(() => {
@@ -60,41 +63,47 @@ export default function CalendarScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <Text style={styles.heading}>Calendar</Text>
+      {/* The whole page scrolls as one — calendar included. */}
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: tabBarHeight + spacing.lg },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <Text style={styles.heading}>Calendar</Text>
 
-      <Calendar
-        theme={calendarTheme}
-        style={styles.calendar}
-        markedDates={marked}
-        onDayPress={(day) => setSelected(day.dateString)}
-        enableSwipeMonths
-      />
-
-      {loading && (
-        <ActivityIndicator
-          color={colors.primary}
-          style={{ marginTop: spacing.md }}
+        <Calendar
+          theme={calendarTheme}
+          style={styles.calendar}
+          markedDates={marked}
+          onDayPress={(day) => setSelected(day.dateString)}
+          enableSwipeMonths
         />
-      )}
 
-      <Text style={styles.dayHeading}>{prettyDate(selected)}</Text>
-
-      <FlatList
-        data={dayEpisodes}
-        keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={styles.list}
-        renderItem={({ item }) => (
-          <EpisodeRow
-            episode={item}
-            onPress={() =>
-              navigation.navigate('ShowDetail', {
-                showId: item.showId,
-                showName: item.showName,
-              })
-            }
+        {loading && (
+          <ActivityIndicator
+            color={colors.primary}
+            style={{ marginTop: spacing.md }}
           />
         )}
-        ListEmptyComponent={
+
+        <Text style={styles.dayHeading}>{prettyDate(selected)}</Text>
+
+        {dayEpisodes.length > 0 ? (
+          dayEpisodes.map((item) => (
+            <EpisodeRow
+              key={item.id}
+              episode={item}
+              onPress={() =>
+                navigation.navigate('ShowDetail', {
+                  showId: item.showId,
+                  showName: item.showName,
+                })
+              }
+            />
+          ))
+        ) : (
           !loading && (
             <View style={styles.empty}>
               <Ionicons
@@ -107,8 +116,8 @@ export default function CalendarScreen({ navigation }) {
               </Text>
             </View>
           )
-        }
-      />
+        )}
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -124,6 +133,7 @@ function prettyDate(key) {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: spacing.lg },
+  content: { flexGrow: 1 },
   heading: {
     color: colors.text,
     fontSize: 28,
@@ -143,7 +153,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
   },
-  list: { paddingBottom: spacing.xl, flexGrow: 1 },
   empty: { alignItems: 'center', marginTop: spacing.lg, gap: spacing.sm },
   emptyText: { color: colors.textDim, fontSize: 14 },
 });

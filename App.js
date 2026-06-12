@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { WatchListProvider } from './src/context/WatchListContext';
 import SearchScreen from './src/screens/SearchScreen';
+import MyShowsScreen from './src/screens/MyShowsScreen';
 import WatchListScreen from './src/screens/WatchListScreen';
 import CalendarScreen from './src/screens/CalendarScreen';
 import ShowDetailScreen from './src/screens/ShowDetailScreen';
@@ -18,7 +19,8 @@ const Stack = createNativeStackNavigator();
 
 const ICONS = {
   Discover: ['search', 'search-outline'],
-  'Watch List': ['list', 'list-outline'],
+  'My Shows': ['albums', 'albums-outline'],
+  'Up Next': ['list', 'list-outline'],
   Calendar: ['calendar', 'calendar-outline'],
 };
 
@@ -40,7 +42,8 @@ function Tabs() {
       })}
     >
       <Tab.Screen name="Discover" component={SearchScreen} />
-      <Tab.Screen name="Watch List" component={WatchListScreen} />
+      <Tab.Screen name="My Shows" component={MyShowsScreen} />
+      <Tab.Screen name="Up Next" component={WatchListScreen} />
       <Tab.Screen name="Calendar" component={CalendarScreen} />
     </Tab.Navigator>
   );
