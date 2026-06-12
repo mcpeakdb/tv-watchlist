@@ -6,28 +6,33 @@ import {
   FlatList,
   StyleSheet,
   TouchableOpacity,
-  Dimensions,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useWatchList } from '../context/WatchListContext';
 import { colors, spacing, radius } from '../theme';
 
-const NUM_COLUMNS = 3;
 const GUTTER = spacing.sm;
 const H_PADDING = spacing.lg;
-const POSTER_WIDTH =
-  (Dimensions.get('window').width - H_PADDING * 2 - GUTTER * (NUM_COLUMNS - 1)) /
-  NUM_COLUMNS;
+const TARGET_POSTER_WIDTH = 160; // aim for ~160px tiles, but never fewer than 2
 
 // Grid of every show on the watch list. Tap a poster to open it,
 // tap the × badge to remove it.
 export default function MyShowsScreen({ navigation }) {
   const { shows, remove } = useWatchList();
 
+  // Responsive column count: fit as many ~160px tiles as the width allows,
+  // with a floor of 2 so we always show at least two side by side.
+  const { width } = useWindowDimensions();
+  const available = width - H_PADDING * 2;
+  const numColumns = Math.max(2, Math.floor(available / TARGET_POSTER_WIDTH));
+  const posterWidth =
+    (available - GUTTER * (numColumns - 1)) / numColumns;
+
   const renderItem = ({ item }) => (
     <TouchableOpacity
-      style={styles.item}
+      style={{ width: posterWidth }}
       activeOpacity={0.8}
       onPress={() =>
         navigation.navigate('ShowDetail', {
@@ -37,9 +42,18 @@ export default function MyShowsScreen({ navigation }) {
       }
     >
       {item.image ? (
-        <Image source={{ uri: item.image }} style={styles.poster} />
+        <Image
+          source={{ uri: item.image }}
+          style={[styles.poster, { width: posterWidth, height: posterWidth * 1.45 }]}
+        />
       ) : (
-        <View style={[styles.poster, styles.posterFallback]}>
+        <View
+          style={[
+            styles.poster,
+            styles.posterFallback,
+            { width: posterWidth, height: posterWidth * 1.45 },
+          ]}
+        >
           <Ionicons name="tv-outline" size={28} color={colors.textDim} />
         </View>
       )}
@@ -68,7 +82,9 @@ export default function MyShowsScreen({ navigation }) {
       <FlatList
         data={shows}
         keyExtractor={(item) => String(item.id)}
-        numColumns={NUM_COLUMNS}
+        // key forces a fresh list when the column count changes (e.g. rotation).
+        key={`cols-${numColumns}`}
+        numColumns={numColumns}
         renderItem={renderItem}
         columnWrapperStyle={styles.row}
         contentContainerStyle={styles.list}
@@ -100,10 +116,7 @@ const styles = StyleSheet.create({
   sub: { color: colors.textDim, fontSize: 14, marginBottom: spacing.md },
   list: { paddingBottom: spacing.xl, flexGrow: 1 },
   row: { gap: GUTTER, marginBottom: spacing.lg },
-  item: { width: POSTER_WIDTH },
   poster: {
-    width: POSTER_WIDTH,
-    height: POSTER_WIDTH * 1.45,
     borderRadius: radius.md,
     backgroundColor: colors.surfaceAlt,
   },
