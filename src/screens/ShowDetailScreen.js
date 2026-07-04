@@ -17,6 +17,8 @@ import {
   formatCountdown,
   isUpcoming,
   seasonEpisodeLabel,
+  toDateKey,
+  todayKey,
 } from '../utils/dates';
 import { colors, spacing, radius } from '../theme';
 
@@ -25,6 +27,7 @@ export default function ShowDetailScreen({ route }) {
   const { isWatched, toggle } = useWatchList();
   const [show, setShow] = useState(null);
   const [upcoming, setUpcoming] = useState([]);
+  const [recent, setRecent] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -38,6 +41,18 @@ export default function ShowDetailScreen({ route }) {
         const eps = await getEpisodes(showId, s);
         if (!active) return;
         setUpcoming(eps.filter(isUpcoming).slice(0, 12));
+        // Episodes that aired within the last month, newest first.
+        const oneMonthAgo = new Date();
+        oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+        const cutoff = toDateKey(oneMonthAgo);
+        const today = todayKey();
+        setRecent(
+          eps
+            .filter(
+              (ep) => ep.airdate && ep.airdate < today && ep.airdate >= cutoff
+            )
+            .sort((a, b) => b.airdate.localeCompare(a.airdate))
+        );
       } catch (e) {
         if (active) setError(e.message || 'Failed to load show');
       } finally {
@@ -140,6 +155,23 @@ export default function ShowDetailScreen({ route }) {
           <Text style={styles.meta}>No upcoming episodes scheduled.</Text>
         ) : (
           upcoming.map((ep) => (
+            <View key={ep.id} style={styles.epRow}>
+              <View style={styles.epLeft}>
+                <Text style={styles.epCode}>{seasonEpisodeLabel(ep)}</Text>
+                <Text style={styles.epName} numberOfLines={1}>
+                  {ep.name || 'TBA'}
+                </Text>
+              </View>
+              <Text style={styles.epDate}>{formatAirDate(ep.airdate)}</Text>
+            </View>
+          ))
+        )}
+
+        <Text style={styles.sectionTitle}>Recent Episodes</Text>
+        {recent.length === 0 ? (
+          <Text style={styles.meta}>No episodes aired in the last month.</Text>
+        ) : (
+          recent.map((ep) => (
             <View key={ep.id} style={styles.epRow}>
               <View style={styles.epLeft}>
                 <Text style={styles.epCode}>{seasonEpisodeLabel(ep)}</Text>
